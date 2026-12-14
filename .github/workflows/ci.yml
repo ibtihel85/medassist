@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # The unit tests need only this subset of requirements.txt
+      # (no GPU, bitsandbytes or evaluation libraries).
+      - name: Install test dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "langchain==0.2.16" "langchain-community==0.2.16" \
+            "langchain-huggingface==0.0.3" "sentence-transformers==3.0.1" \
+            "transformers==4.44.2" "numpy==1.26.4" scikit-learn "pydantic>=2.0" \
+            python-dotenv pytest ruff
+
+      - name: Lint (errors only)
+        run: ruff check --select E9,F63,F7,F82 src tests main.py evaluate.py scripts
+
+      - name: Run unit tests
+        run: pytest tests/ -q
